@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<title>SCC – Inventárny modul</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f6fa; color: #333; height: 100vh; display: flex; }
+#sidebar { width: 240px; background: #1e2332; color: #c8cdd8; flex-shrink: 0; display: flex; flex-direction: column; height: 100vh; overflow-y: auto; }
+.sidebar-header { padding: 20px 16px 16px; border-bottom: 1px solid #2d3344; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; color: #7880a0; text-transform: uppercase; }
+.sidebar-nav { padding: 8px 0; }
+.sidebar-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; cursor: pointer; font-size: 14px; border-left: 3px solid transparent; color: #c8cdd8; }
+.sidebar-item:hover { background: #252b3d; color: #fff; }
+.sidebar-item.active { background: #252b3d; border-left-color: #4c7ef3; color: #fff; }
+.sidebar-section-label { padding: 16px 16px 6px; font-size: 11px; font-weight: 600; color: #555d7a; text-transform: uppercase; letter-spacing: 0.5px; }
+.sidebar-cat-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; cursor: pointer; font-size: 13px; color: #a0a8c0; border-left: 3px solid transparent; }
+.sidebar-cat-item:hover { background: #252b3d; color: #fff; }
+.sidebar-cat-item.active { border-left-color: #4c7ef3; color: #fff; background: #252b3d; }
+.cat-count { background: #2d3344; color: #7880a0; font-size: 11px; padding: 1px 6px; border-radius: 10px; }
+#main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.topbar { background: #fff; border-bottom: 1px solid #e8eaf0; padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.breadcrumb { font-size: 13px; color: #888; display: flex; align-items: center; gap: 6px; }
+.breadcrumb span { cursor: pointer; }
+.breadcrumb span:hover { color: #4c7ef3; }
+.breadcrumb .current { color: #333; font-weight: 500; cursor: default; }
+.breadcrumb .sep { color: #ccc; cursor: default; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.search-wrap { position: relative; }
+.search-input { border: 1px solid #e0e2ea; border-radius: 6px; padding: 7px 12px 7px 32px; font-size: 13px; width: 220px; outline: none; background: #f8f9fc; }
+.search-input:focus { border-color: #4c7ef3; background: #fff; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #aaa; font-size: 13px; }
+.btn { padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: #4c7ef3; color: #fff; }
+.btn-primary:hover { background: #3a6de0; }
+.btn-secondary { background: #f0f2f7; color: #555; border: 1px solid #e0e2ea; }
+.btn-secondary:hover { background: #e8eaf0; }
+.btn-danger { background: #fee2e2; color: #dc2626; border: none; }
+.btn-danger:hover { background: #fecaca; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.content { flex: 1; overflow-y: auto; padding: 24px; }
+.page-title { font-size: 20px; font-weight: 600; color: #1a1d2e; margin-bottom: 6px; }
+.page-subtitle { font-size: 13px; color: #888; margin-bottom: 20px; }
+.stats-row { display: flex; gap: 16px; margin-bottom: 24px; }
+.stat-card { background: #fff; border: 1px solid #e8eaf0; border-radius: 10px; padding: 16px 20px; flex: 1; }
+.stat-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+.stat-value { font-size: 24px; font-weight: 700; color: #1a1d2e; }
+.stat-value.warn { color: #dc2626; }
+.tiles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.tile { background: #fff; border: 1px solid #e8eaf0; border-radius: 10px; padding: 18px; cursor: pointer; }
+.tile:hover { border-color: #4c7ef3; box-shadow: 0 2px 8px rgba(76,126,243,0.1); }
+.tile-name { font-size: 14px; font-weight: 600; color: #1a1d2e; margin-bottom: 8px; }
+.tile-count { font-size: 22px; font-weight: 700; color: #4c7ef3; }
+.tile-count-label { font-size: 11px; color: #aaa; }
+.tile-warn { display: inline-block; background: #fee2e2; color: #dc2626; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-top: 6px; }
+.table-wrap { background: #fff; border: 1px solid #e8eaf0; border-radius: 10px; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead tr { background: #f8f9fc; }
+thead th { padding: 10px 14px; text-align: left; font-weight: 600; color: #666; font-size: 12px; border-bottom: 1px solid #e8eaf0; }
+tbody tr { border-bottom: 1px solid #f0f2f7; cursor: pointer; }
+tbody tr:hover { background: #f8f9fc; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr.low-stock { background: #fff8f8; }
+tbody tr.low-stock:hover { background: #fff0f0; }
+td { padding: 12px 14px; color: #333; vertical-align: middle; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+.badge-ok { background: #dcfce7; color: #16a34a; }
+.badge-low { background: #fee2e2; color: #dc2626; }
+.badge-tag { background: #eff6ff; color: #3b82f6; margin-right: 4px; }
+.code-badge { display: inline-flex; align-items: center; gap: 4px; background: #f0f2f7; color: #555; font-size: 11px; padding: 2px 7px; border-radius: 4px; font-family: monospace; }
+.row-actions { display: flex; gap: 6px; align-items: center; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.detail-card { background: #fff; border: 1px solid #e8eaf0; border-radius: 10px; padding: 20px; }
+.detail-card.full { grid-column: 1/-1; }
+.detail-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.detail-value.big { font-size: 32px; font-weight: 700; }
+.kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.kv-item .kv-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+.kv-item .kv-value { font-size: 14px; color: #333; }
+.hist-type { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+.hist-prijem { background: #dcfce7; color: #16a34a; }
+.hist-vydaj { background: #fee2e2; color: #dc2626; }
+.hist-vytvorenie { background: #eff6ff; color: #3b82f6; }
+.hist-oprava { background: #fef9c3; color: #854d0e; }
+.qty-change { font-weight: 600; }
+.qty-plus { color: #16a34a; }
+.qty-minus { color: #dc2626; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: #fff; border-radius: 12px; padding: 24px; width: 440px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+.modal-title { font-size: 16px; font-weight: 600; margin-bottom: 18px; color: #1a1d2e; }
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 5px; display: block; }
+.form-label .req { color: #dc2626; }
+.form-input, .form-select { width: 100%; border: 1px solid #e0e2ea; border-radius: 6px; padding: 8px 12px; font-size: 14px; outline: none; background: #fff; }
+.form-input:focus, .form-select:focus { border-color: #4c7ef3; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.preview-qty { background: #f0f7ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 14px; font-size: 13px; color: #1e40af; margin-top: 10px; }
+.warning-bar { background: #fff8f8; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px; color: #dc2626; }
+.notif-dot { width: 8px; height: 8px; background: #dc2626; border-radius: 50%; display: inline-block; margin-left: 4px; vertical-align: middle; }
+.empty-state { text-align: center; padding: 48px 24px; color: #aaa; }
+.empty-state-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state-title { font-size: 16px; font-weight: 600; color: #555; margin-bottom: 6px; }
+.qr-display { background: #f8f9fc; border: 1px solid #e0e2ea; border-radius: 8px; padding: 16px; text-align: center; margin: 10px 0; }
+.qr-code { font-family: monospace; font-size: 18px; font-weight: 700; color: #1a1d2e; letter-spacing: 2px; margin: 8px 0; }
+.toggle-wrap { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div class="sidebar-header">SCC – Inventár</div>
+  <div class="sidebar-nav">
+    <div class="sidebar-item active" id="nav-home" onclick="navigate('dashboard')">📦 Prehľad</div>
+    <div class="sidebar-item" id="nav-history" onclick="navigate('history')">📋 História</div>
+    <div class="sidebar-item" id="nav-codes" onclick="navigate('codes')">🏷️ Kódy</div>
+    <div class="sidebar-item" id="nav-alerts" onclick="navigate('alerts')">🔔 Upozornenia <span id="alert-dot" style="display:none" class="notif-dot"></span></div>
+  </div>
+  <div class="sidebar-section-label">Kategórie</div>
+  <div id="sidebar-cats"></div>
+</div>
+
+<div id="main">
+  <div class="topbar">
+    <div class="breadcrumb" id="breadcrumb"></div>
+    <div class="topbar-actions">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" type="text" id="search-input" placeholder="Hľadať…" oninput="handleSearch(this.value)">
+      </div>
+      <button class="btn btn-secondary" onclick="openModal('category')">+ Kategória</button>
+      <button class="btn btn-primary" onclick="openModal('item')">+ Položka</button>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOnOverlay(event)">
+  <div class="modal"><div id="modal-content"></div></div>
+</div>
+
+<script>
+let state = { view: 'dashboard', currentCatId: null, currentItemId: null, searchQuery: '', nextId: 200 };
+let db = loadDb();
+
+function loadDb() {
+  try { const s = localStorage.getItem('scc-inv'); if (s) return JSON.parse(s); } catch(e) {}
+  return initDb();
+}
+
+function initDb() {
+  const cats = [{"id":1,"name":"Dosky"},{"id":2,"name":"EUR palety"},{"id":3,"name":"Foršne"},{"id":4,"name":"Hranoly"},{"id":5,"name":"Laty"},{"id":6,"name":"OSB + PRG dosky"},{"id":7,"name":"Paletové ohrádky"},{"id":8,"name":"Pelety + Brikety"},{"id":9,"name":"Shockwatch + Tiltwatch + Ind. vlhkosti"}];
+  const items = [{"id":1,"catId":1,"name":"17 x 95 x 3600","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0029"},{"id":2,"catId":1,"name":"17x95x3000","unit":"ks","qty":2,"min":4,"tags":["C"],"code":"SLU06T0105"},{"id":3,"catId":1,"name":"17x95x4000","unit":"ks","qty":1,"min":0,"tags":["A"],"code":"SLU06T0147"},{"id":4,"catId":1,"name":"22x100x3000","unit":"ks","qty":0,"min":6,"tags":["A"],"code":"SLU06T0075"},{"id":5,"catId":1,"name":"22x100x3600","unit":"ks","qty":0,"min":6,"tags":["A"],"code":"SLU06T0074"},{"id":6,"catId":1,"name":"22x100x4000","unit":"ks","qty":15,"min":5,"tags":["A"],"code":"SLU06T0076"},{"id":7,"catId":1,"name":"22x100x4500","unit":"ks","qty":1,"min":0,"tags":["A"],"code":"SLU06T0125"},{"id":8,"catId":1,"name":"22x100x5000","unit":"ks","qty":4,"min":5,"tags":["A"],"code":"SLU06T0101"},{"id":9,"catId":1,"name":"22x100x6000","unit":"ks","qty":7,"min":2,"tags":["A"],"code":"SLU06T0131"},{"id":10,"catId":1,"name":"22x120x3000","unit":"ks","qty":3,"min":0,"tags":["A"],"code":"SLU06T0128"},{"id":11,"catId":1,"name":"22x120x3600","unit":"ks","qty":3,"min":4,"tags":["A"],"code":"SLU06T0030"},{"id":12,"catId":1,"name":"22x120x4000","unit":"ks","qty":0,"min":5,"tags":["A"],"code":"SLU06T0106"},{"id":13,"catId":1,"name":"22x120x4500","unit":"ks","qty":3,"min":0,"tags":["A"],"code":"SLU06T0036"},{"id":14,"catId":1,"name":"22x120x5000","unit":"ks","qty":13,"min":5,"tags":["A"],"code":"SLU06T0037"},{"id":15,"catId":1,"name":"22x150x3600","unit":"ks","qty":0,"min":4,"tags":["A"],"code":"SLU06T0077"},{"id":16,"catId":1,"name":"22x150x4000","unit":"ks","qty":11,"min":4,"tags":["A"],"code":"SLU06T0078"},{"id":17,"catId":1,"name":"22x150x4500","unit":"ks","qty":0,"min":4,"tags":["A"],"code":"SLU06T0031"},{"id":18,"catId":1,"name":"22x150x5000","unit":"ks","qty":6,"min":5,"tags":["A"],"code":"SLU06T0032"},{"id":19,"catId":1,"name":"22x180x3000","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0033"},{"id":20,"catId":1,"name":"22x180x3600","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0087"},{"id":21,"catId":1,"name":"22x180x4000","unit":"ks","qty":2,"min":4,"tags":["A"],"code":"SLU06T0080"},{"id":22,"catId":1,"name":"22x180x4500","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0034"},{"id":23,"catId":1,"name":"22x180x5000","unit":"ks","qty":3,"min":0,"tags":["A"],"code":"SLU06T0035"},{"id":24,"catId":1,"name":"22x200x4500","unit":"ks","qty":1,"min":0,"tags":["A"],"code":"SLU06T0136"},{"id":25,"catId":1,"name":"22x200x5000","unit":"ks","qty":0,"min":4,"tags":["A"],"code":"SLU06T0041"},{"id":26,"catId":1,"name":"22x220x3000","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0122"},{"id":27,"catId":1,"name":"22x220x3600","unit":"ks","qty":0,"min":2,"tags":["A"],"code":"SLU06T0043"},{"id":28,"catId":1,"name":"22x220x4500","unit":"ks","qty":4,"min":0,"tags":["A"],"code":"SLU06T0042"},{"id":29,"catId":1,"name":"22x220x5000","unit":"ks","qty":2,"min":3,"tags":["A"],"code":"SLU06T0044"},{"id":30,"catId":1,"name":"22x75x3000","unit":"ks","qty":2,"min":0,"tags":["A"],"code":"SLU06T0137"},{"id":31,"catId":1,"name":"22x75x3600","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0138"},{"id":32,"catId":1,"name":"22x75x4000","unit":"ks","qty":0,"min":6,"tags":["A"],"code":"SLU06T0127"},{"id":33,"catId":1,"name":"22x75x4500","unit":"ks","qty":1,"min":0,"tags":["A"],"code":"SLU06T0104"},{"id":34,"catId":1,"name":"22x78x3000","unit":"ks","qty":3,"min":0,"tags":["A"],"code":"SLU06T0144"},{"id":35,"catId":1,"name":"22x78x4000","unit":"ks","qty":3,"min":0,"tags":["A"],"code":"SLU06T0145"},{"id":36,"catId":1,"name":"22x98x4000","unit":"ks","qty":10,"min":0,"tags":["A"],"code":"SLU06T0143"},{"id":37,"catId":1,"name":"22x98x4500","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0146"},{"id":38,"catId":1,"name":"27x200x5000","unit":"ks","qty":2,"min":0,"tags":["A"],"code":"SLU06T0140"},{"id":39,"catId":2,"name":"EUR paleta - Nová","unit":"ks","qty":0,"min":0,"tags":[],"code":"SLU06T0123"},{"id":40,"catId":2,"name":"EUR paleta - Použitá","unit":"ks","qty":5,"min":0,"tags":[],"code":"SLU06T0124"},{"id":41,"catId":3,"name":"36x150x4000","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0045"},{"id":42,"catId":3,"name":"36x150x5000","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0046"},{"id":43,"catId":3,"name":"36x195x4000","unit":"ks","qty":0,"min":0,"tags":["A"],"code":"SLU06T0047"},{"id":44,"catId":3,"name":"40x100x6000","unit":"ks","qty":0,"min":0,"tags":["D"],"code":"SLU06T0100"},{"id":45,"catId":3,"name":"46x100x4000","unit":"ks","qty":5,"min":10,"tags":["D"],"code":"SLU06T0050"},{"id":46,"catId":3,"name":"46x100x5000","unit":"ks","qty":0,"min":10,"tags":["D"],"code":"SLU06T0051"},{"id":47,"catId":3,"name":"46x100x6000","unit":"ks","qty":11,"min":0,"tags":["D"],"code":"SLU06T0099"},{"id":48,"catId":3,"name":"46x130x4000","unit":"ks","qty":1,"min":0,"tags":["D"],"code":"SLU06T0048"},{"id":49,"catId":3,"name":"46x140x4000","unit":"ks","qty":0,"min":0,"tags":[],"code":"SLU06T0089"},{"id":50,"catId":3,"name":"46x140x5000","unit":"ks","qty":0,"min":5,"tags":[],"code":"SLU06T0088"},{"id":51,"catId":3,"name":"46x145x4000","unit":"ks","qty":1,"min":0,"tags":[],"code":"SLU06T0139"},{"id":52,"catId":3,"name":"46x145x5000","unit":"ks","qty":5,"min":0,"tags":["D"],"code":"SLU06T0141"},{"id":53,"catId":3,"name":"46x145x6000","unit":"ks","qty":0,"min":0,"tags":["D"],"code":"SLU06T0054"},{"id":54,"catId":3,"name":"46x150x4000","unit":"ks","qty":1,"min":0,"tags":["D"],"code":"SLU06T0081"},{"id":55,"catId":3,"name":"46x170x4000","unit":"ks","qty":0,"min":0,"tags":["D"],"code":"SLU06T0052"},{"id":56,"catId":3,"name":"46x190x5000","unit":"ks","qty":0,"min":0,"tags":["C"],"code":"SLU06T0102"},{"id":57,"catId":3,"name":"46x195x5000","unit":"ks","qty":6,"min":0,"tags":["D"],"code":"SLU06T0142"},{"id":58,"catId":3,"name":"46x210x4000","unit":"ks","qty":2,"min":0,"tags":["A"],"code":"SLU06T0055"},{"id":59,"catId":3,"name":"46x210x5000","unit":"ks","qty":0,"min":5,"tags":["C"],"code":"SLU06T0103"},{"id":60,"catId":3,"name":"46x230x4000","unit":"ks","qty":2,"min":0,"tags":["A"],"code":"SLU06T0056"},{"id":61,"catId":3,"name":"46x230x5000","unit":"ks","qty":0,"min":0,"tags":["D"],"code":"SLU06T0057"},{"id":62,"catId":3,"name":"46x250x4000","unit":"ks","qty":4,"min":0,"tags":["A"],"code":"SLU06T0058"},{"id":63,"catId":3,"name":"46x250x5000","unit":"ks","qty":0,"min":5,"tags":["D"],"code":"SLU06T0059"},{"id":64,"catId":3,"name":"46x270x4000","unit":"ks","qty":1,"min":0,"tags":["A"],"code":"SLU06T0060"},{"id":65,"catId":3,"name":"46x95x4000","unit":"ks","qty":0,"min":0,"tags":["D"],"code":"SLU06T0049"},{"id":66,"catId":3,"name":"46x95x5000","unit":"ks","qty":1,"min":0,"tags":["D"],"code":"SLU06T0053"},{"id":67,"catId":3,"name":"50x100x6000","unit":"ks","qty":0,"min":0,"tags":["D"],"code":"SLU06T0061"},{"id":68,"catId":3,"name":"50x200x4000","unit":"ks","qty":0,"min":0,"tags":["D"],"code":"SLU06T0062"},{"id":69,"catId":4,"name":"100x100x4000","unit":"ks","qty":5,"min":5,"tags":["C"],"code":"SLU06T0071"},{"id":70,"catId":4,"name":"100x100x5000","unit":"ks","qty":2,"min":5,"tags":["B"],"code":"SLU06T0086"},{"id":71,"catId":4,"name":"100x100x6000","unit":"ks","qty":7,"min":3,"tags":["A/B"],"code":"SLU06T0091"},{"id":72,"catId":4,"name":"100x120x4000","unit":"ks","qty":0,"min":2,"tags":[],"code":"SLU06T0130"},{"id":73,"catId":4,"name":"100x120x5000","unit":"ks","qty":0,"min":5,"tags":["C"],"code":"SLU06T0072"},{"id":74,"catId":4,"name":"100x120x6000","unit":"ks","qty":5,"min":1,"tags":["C"],"code":"SLU06T0073"},{"id":75,"catId":4,"name":"60x180x6000","unit":"ks","qty":0,"min":0,"tags":[],"code":"SLU06T0135"},{"id":76,"catId":4,"name":"60x92x4000","unit":"ks","qty":4,"min":3,"tags":["D"],"code":"SLU06T0095"},{"id":77,"catId":4,"name":"60x92x5000","unit":"ks","qty":0,"min":2,"tags":["D"],"code":"SLU06T0096"},{"id":78,"catId":4,"name":"60x92x6000","unit":"ks","qty":0,"min":0,"tags":["D"],"code":"SLU06T0097"},{"id":79,"catId":4,"name":"75x100x4000","unit":"ks","qty":16,"min":5,"tags":["C"],"code":"SLU06T0063"},{"id":80,"catId":4,"name":"75x100x5000","unit":"ks","qty":3,"min":5,"tags":["C"],"code":"SLU06T0064"},{"id":81,"catId":4,"name":"75x100x6000","unit":"ks","qty":1,"min":6,"tags":["C"],"code":"SLU06T0065"},{"id":82,"catId":4,"name":"75x80x4000","unit":"ks","qty":2,"min":4,"tags":[],"code":"SLU06T0093"},{"id":83,"catId":4,"name":"75x80x5000","unit":"ks","qty":0,"min":4,"tags":["A"],"code":"SLU06T0094"},{"id":84,"catId":4,"name":"75x80x6000","unit":"ks","qty":0,"min":4,"tags":["A"],"code":"SLU06T0067"},{"id":85,"catId":4,"name":"80x80x4000","unit":"ks","qty":0,"min":4,"tags":[],"code":"SLU06T0090"},{"id":86,"catId":4,"name":"80x80x5000","unit":"ks","qty":2,"min":4,"tags":["A"],"code":"SLU06T0066"},{"id":87,"catId":4,"name":"80x80x6000","unit":"ks","qty":0,"min":4,"tags":["A"],"code":"SLU06T0092"},{"id":88,"catId":4,"name":"80x90x4000","unit":"ks","qty":4,"min":2,"tags":[],"code":"SLU06T0119"},{"id":89,"catId":4,"name":"80x90x5000","unit":"ks","qty":2,"min":2,"tags":[],"code":"SLU06T0120"},{"id":90,"catId":4,"name":"80x90x6000","unit":"ks","qty":6,"min":2,"tags":[],"code":"SLU06T0121"},{"id":91,"catId":4,"name":"90x100x4000","unit":"ks","qty":7,"min":5,"tags":["B"],"code":"SLU06T0068"},{"id":92,"catId":4,"name":"90x100x5000","unit":"ks","qty":2,"min":5,"tags":["B"],"code":"SLU06T0069"},{"id":93,"catId":4,"name":"90x100x6000","unit":"ks","qty":7,"min":2,"tags":["A"],"code":"SLU06T0070"},{"id":94,"catId":4,"name":"90x90x4000","unit":"ks","qty":3,"min":1,"tags":["D"],"code":"SLU06T0082"},{"id":95,"catId":5,"name":"35x55x4000","unit":"ks","qty":3,"min":1,"tags":[],"code":"SLU06T0129"},{"id":96,"catId":6,"name":"OSB - 8mm","unit":"ks","qty":19,"min":0,"tags":[],"code":"SLU06T0107"},{"id":97,"catId":6,"name":"OSB 12mm","unit":"ks","qty":9,"min":0,"tags":[],"code":"SLU06T0108"},{"id":98,"catId":6,"name":"OSB 15mm","unit":"ks","qty":4,"min":0,"tags":[],"code":"SLU06T0109"},{"id":99,"catId":6,"name":"PRG 9mm","unit":"ks","qty":4,"min":0,"tags":[],"code":"SLU06T0110"},{"id":100,"catId":7,"name":"Pal. ohrádka 1200 x 800mm","unit":"ks","qty":572,"min":0,"tags":[],"code":"SLU06T0112"},{"id":101,"catId":7,"name":"Pal. ohrádka 800 x 600mm","unit":"ks","qty":193,"min":0,"tags":[],"code":"SLU06T0113"},{"id":102,"catId":8,"name":"Brikety RUF - 0,5t","unit":"ks","qty":49,"min":0,"tags":[],"code":"SLU06T0134"},{"id":103,"catId":8,"name":"Brikety RUF - 1t","unit":"ks","qty":36,"min":0,"tags":[],"code":"SLU06T0133"},{"id":104,"catId":8,"name":"Pelety","unit":"ks","qty":13,"min":0,"tags":[],"code":"SLU06T0132"},{"id":105,"catId":9,"name":"Indikátor vlhkosti","unit":"ks","qty":40,"min":0,"tags":[],"code":"SLU06T0126"},{"id":106,"catId":9,"name":"Shockwatch 15G - MODRÝ","unit":"ks","qty":68,"min":0,"tags":[],"code":"SLU06T0115"},{"id":107,"catId":9,"name":"Shockwatch 21G - BLEDOMODRÝ","unit":"ks","qty":19,"min":0,"tags":[],"code":"SLU06T0118"},{"id":108,"catId":9,"name":"Shockwatch 25G - ŽLTÝ","unit":"ks","qty":51,"min":0,"tags":[],"code":"SLU06T0116"},{"id":109,"catId":9,"name":"Shockwatch 50G - ČERVENÝ","unit":"ks","qty":40,"min":0,"tags":[],"code":"SLU06T0117"},{"id":110,"catId":9,"name":"Tiltwatch XTR","unit":"ks","qty":307,"min":0,"tags":[],"code":"SLU06T0114"}];
+  const history = [];
+  return { cats, items, history };
+}
+
+function saveDb() { localStorage.setItem('scc-inv', JSON.stringify(db)); }
+function nid() { return ++state.nextId; }
+function fmtDate(iso) { return new Date(iso).toLocaleString('sk-SK', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+function isLow(item) { return item.min > 0 && item.qty < item.min; }
+function catName(id) { return db.cats.find(c=>c.id===id)?.name || '—'; }
+function itemName(id) { return db.items.find(i=>i.id===id)?.name || '—'; }
+function lowItems() { return db.items.filter(isLow); }
+
+function navigate(view, id) {
+  state.view = view; state.currentCatId = null; state.currentItemId = null; state.searchQuery = '';
+  document.getElementById('search-input').value = '';
+  if (view === 'category') state.currentCatId = id;
+  if (view === 'item') state.currentItemId = id;
+  render();
+}
+
+function render() {
+  renderSidebar(); renderBreadcrumb();
+  const q = state.searchQuery.trim().toLowerCase();
+  if (q) { renderSearch(q); return; }
+  const views = { dashboard: renderDashboard, category: renderCategory, item: renderItem, history: renderHistory, codes: renderCodes, alerts: renderAlerts };
+  (views[state.view] || renderDashboard)();
+  document.getElementById('alert-dot').style.display = lowItems().length > 0 ? 'inline-block' : 'none';
+}
+
+function renderSidebar() {
+  document.getElementById('sidebar-cats').innerHTML = db.cats.map(c => {
+    const count = db.items.filter(i=>i.catId===c.id).length;
+    return `<div class="sidebar-cat-item ${state.view==='category'&&state.currentCatId===c.id?'active':''}" onclick="navigate('category',${c.id})">
+      <span>${c.name}</span><span class="cat-count">${count}</span></div>`;
+  }).join('');
+  ['home','history','codes','alerts'].forEach(n => document.getElementById('nav-'+n)?.classList.remove('active'));
+  if (['dashboard','category','item'].includes(state.view)) document.getElementById('nav-home')?.classList.add('active');
+  else document.getElementById('nav-'+state.view)?.classList.add('active');
+}
+
+function renderBreadcrumb() {
+  const el = document.getElementById('breadcrumb');
+  if (state.view === 'dashboard') { el.innerHTML = `<span class="current">Inventárny modul</span>`; return; }
+  if (state.view === 'category') {
+    const cat = db.cats.find(c=>c.id===state.currentCatId);
+    el.innerHTML = `<span onclick="navigate('dashboard')">Inventárny modul</span><span class="sep">›</span><span class="current">${cat?.name||''}</span>`; return;
+  }
+  if (state.view === 'item') {
+    const item = db.items.find(i=>i.id===state.currentItemId);
+    const cat = db.cats.find(c=>c.id===item?.catId);
+    el.innerHTML = `<span onclick="navigate('dashboard')">Inventárny modul</span><span class="sep">›</span><span onclick="navigate('category',${cat?.id})">${cat?.name||''}</span><span class="sep">›</span><span class="current">${item?.name||''}</span>`; return;
+  }
+  const labels = { history:'História zmien', codes:'Kódy', alerts:'Upozornenia' };
+  el.innerHTML = `<span class="current">${labels[state.view]||''}</span>`;
+}
+
+function renderDashboard() {
+  const low = lowItems().length;
+  let h = `<div class="page-title">Inventárny modul</div><div class="page-subtitle">Evidencia materiálu a položiek</div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Kategórie</div><div class="stat-value">${db.cats.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Položky</div><div class="stat-value">${db.items.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Celkové množstvo</div><div class="stat-value">${db.items.reduce((s,i)=>s+i.qty,0)}</div></div>
+    <div class="stat-card"><div class="stat-label">Nízky stav</div><div class="stat-value ${low?'warn':''}">${low}</div></div>
+  </div>`;
+  if (low) h += `<div class="warning-bar">⚠️ ${low} položiek je pod minimálnym množstvom<button class="btn btn-sm btn-danger" onclick="navigate('alerts')">Zobraziť</button></div>`;
+  h += `<div class="tiles-grid">${db.cats.map(c => {
+    const its = db.items.filter(i=>i.catId===c.id);
+    const clow = its.filter(isLow).length;
+    return `<div class="tile" onclick="navigate('category',${c.id})">
+      <div class="tile-name">${c.name}</div>
+      <div class="tile-count">${its.length}</div>
+      <div class="tile-count-label">položiek · ${its.reduce((s,i)=>s+i.qty,0)} ks</div>
+      ${clow?`<div class="tile-warn">⚠ ${clow} nízky stav</div>`:''}
+    </div>`;
+  }).join('')}</div>`;
+  document.getElementById('content').innerHTML = h;
+}
+
+function renderCategory() {
+  const cat = db.cats.find(c=>c.id===state.currentCatId);
+  if (!cat) { navigate('dashboard'); return; }
+  const items = db.items.filter(i=>i.catId===cat.id);
+  const clow = items.filter(isLow).length;
+  let h = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+    <div class="page-title">${cat.name}</div>
+    <button class="btn btn-secondary btn-sm" onclick="openModal('editCategory',${cat.id})">✏ Upraviť kategóriu</button>
+  </div>
+  <div class="page-subtitle">${items.length} položiek</div>`;
+  if (clow) h += `<div class="warning-bar">⚠️ ${clow} položiek je pod minimálnym množstvom</div>`;
+  h += `<div class="table-wrap"><table><thead><tr><th>Názov</th><th>Množstvo</th><th>Min.</th><th>Stav</th><th>Kód</th><th></th></tr></thead><tbody>`;
+  if (!items.length) h += `<tr><td colspan="6"><div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-title">Žiadne položky</div></div></td></tr>`;
+  else items.forEach(item => {
+    const low = isLow(item);
+    h += `<tr class="${low?'low-stock':''}" onclick="navigate('item',${item.id})">
+      <td><div style="font-weight:500">${item.name}</div>${item.tags.map(t=>`<span class="badge badge-tag">${t}</span>`).join('')}</td>
+      <td><strong>${item.qty}</strong> ${item.unit}</td>
+      <td>${item.min>0?item.min+' '+item.unit:'—'}</td>
+      <td>${low?'<span class="badge badge-low">⚠ Nízky stav</span>':'<span class="badge badge-ok">✓ OK</span>'}</td>
+      <td>${item.code?`<span class="code-badge">🏷 ${item.code}</span>`:'<span style="color:#ccc">—</span>'}</td>
+      <td onclick="event.stopPropagation()"><div class="row-actions">
+        <button class="btn btn-sm btn-secondary" onclick="openModal('movement',${item.id})">Odpísať</button>
+        <button class="btn btn-sm btn-secondary" onclick="openModal('editItem',${item.id})">✏</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteItem(${item.id})">✕</button>
+      </div></td>
+    </tr>`;
+  });
+  h += `</tbody></table></div>`;
+  document.getElementById('content').innerHTML = h;
+}
+
+function renderItem() {
+  const item = db.items.find(i=>i.id===state.currentItemId);
+  if (!item) { navigate('dashboard'); return; }
+  const hist = db.history.filter(h=>h.itemId===item.id).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const low = isLow(item);
+  let h = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+    <div class="page-title">${item.name}</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-secondary" onclick="openModal('editItem',${item.id})">✏ Upraviť</button>
+      <button class="btn btn-primary" onclick="openModal('movement',${item.id})">+ Pohyb množstva</button>
+    </div>
+  </div><div class="page-subtitle">${catName(item.catId)}</div>`;
+  if (low) h += `<div class="warning-bar">⚠️ Nízky stav (${item.qty} / min. ${item.min} ${item.unit})<button class="btn btn-sm btn-secondary">→ Nákupné požiadavky</button></div>`;
+  h += `<div class="detail-grid">
+    <div class="detail-card"><div class="detail-label">Aktuálne množstvo</div>
+      <div class="detail-value big ${low?'warn':''}" style="${low?'color:#dc2626':''}">${item.qty} <span style="font-size:18px;font-weight:400;color:#888">${item.unit}</span></div></div>
+    <div class="detail-card"><div class="kv-grid">
+      <div class="kv-item"><div class="kv-label">Minimum</div><div class="kv-value">${item.min>0?item.min+' '+item.unit:'—'}</div></div>
+      <div class="kv-item"><div class="kv-label">Stav</div><div class="kv-value">${low?'<span class="badge badge-low">⚠ Nízky stav</span>':'<span class="badge badge-ok">✓ OK</span>'}</div></div>
+      <div class="kv-item"><div class="kv-label">Kategória</div><div class="kv-value">${catName(item.catId)}</div></div>
+      <div class="kv-item"><div class="kv-label">Jednotka</div><div class="kv-value">${item.unit}</div></div>
+    </div></div>
+    <div class="detail-card"><div class="detail-label">Štítky</div><div style="margin-top:8px">${item.tags.length?item.tags.map(t=>`<span class="badge badge-tag">${t}</span>`).join(''):'<span style="color:#aaa;font-size:13px">Žiadne</span>'}</div></div>
+    <div class="detail-card"><div class="detail-label">Kód</div>
+      ${item.code?`<div class="qr-display"><div style="font-size:11px;color:#888">Kód položky</div><div class="qr-code">${item.code}</div><div style="font-size:11px;color:#aaa">pre tlač klikni na kód</div></div>`
+      :`<div style="color:#aaa;font-size:13px;margin-top:8px">Kód nie je priradený</div><button class="btn btn-sm btn-secondary" style="margin-top:8px" onclick="generateCode(${item.id})">Generovať kód</button>`}
+    </div>
+    <div class="detail-card full"><div style="font-weight:600;margin-bottom:14px">História zmien</div>
+      ${!hist.length?'<div style="color:#aaa;font-size:13px">Žiadna história</div>'
+      :`<table><thead><tr><th>Typ</th><th>Zmena</th><th>Dôvod</th><th>Dátum</th></tr></thead><tbody>
+        ${hist.map(h=>`<tr><td><span class="hist-type hist-${h.type}">${histLabel(h.type)}</span></td>
+          <td><span class="qty-change ${h.delta>0?'qty-plus':'qty-minus'}">${h.delta>0?'+':''}${h.delta}</span></td>
+          <td>${h.reason||'—'}</td><td style="color:#888;font-size:12px">${fmtDate(h.date)}</td></tr>`).join('')}
+        </tbody></table>`}
+    </div>
+  </div>`;
+  document.getElementById('content').innerHTML = h;
+}
+
+function renderHistory() {
+  const all = [...db.history].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  let h = `<div class="page-title">História zmien</div><div class="page-subtitle">Všetky zmeny za posledných 365 dní</div>
+  <div class="table-wrap"><table><thead><tr><th>Položka</th><th>Typ</th><th>Zmena</th><th>Dôvod</th><th>Dátum</th></tr></thead><tbody>`;
+  if (!all.length) h += `<tr><td colspan="5"><div class="empty-state"><div class="empty-state-title">Žiadna história</div></div></td></tr>`;
+  else all.forEach(r => {
+    const item = db.items.find(i=>i.id===r.itemId);
+    h += `<tr onclick="navigate('item',${r.itemId})">
+      <td><strong>${itemName(r.itemId)}</strong><br><span style="font-size:11px;color:#888">${catName(item?.catId)}</span></td>
+      <td><span class="hist-type hist-${r.type}">${histLabel(r.type)}</span></td>
+      <td><span class="qty-change ${r.delta>0?'qty-plus':'qty-minus'}">${r.delta>0?'+':''}${r.delta}</span></td>
+      <td>${r.reason||'—'}</td><td style="color:#888;font-size:12px">${fmtDate(r.date)}</td>
+    </tr>`;
+  });
+  h += `</tbody></table></div>`;
+  document.getElementById('content').innerHTML = h;
+}
+
+function renderCodes() {
+  const coded = db.items.filter(i=>i.code);
+  let h = `<div class="page-title">Kódy</div><div class="page-subtitle">Kódy priradené k položkám — po spotrebovaní kódom tu odpíšeš</div>
+  <div class="table-wrap"><table><thead><tr><th>Kód</th><th>Položka</th><th>Kategória</th><th>Množstvo</th><th></th></tr></thead><tbody>`;
+  if (!coded.length) h += `<tr><td colspan="5"><div class="empty-state"><div class="empty-state-title">Žiadne kódy</div><div style="font-size:13px;margin-top:6px">Kódy sa generujú na detaile položky.</div></div></td></tr>`;
+  else coded.forEach(item => {
+    h += `<tr><td><span class="code-badge">🏷 ${item.code}</span></td>
+      <td><span style="cursor:pointer;color:#4c7ef3" onclick="navigate('item',${item.id})">${item.name}</span></td>
+      <td>${catName(item.catId)}</td><td>${item.qty} ${item.unit}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="openModal('consumeCode',${item.id})">Odpísať</button></td>
+    </tr>`;
+  });
+  h += `</tbody></table></div>`;
+  document.getElementById('content').innerHTML = h;
+}
+
+function renderAlerts() {
+  const low = lowItems();
+  let h = `<div class="page-title">Upozornenia</div><div class="page-subtitle">${low.length?low.length+' položiek s nízkym stavom':'Žiadne upozornenia'}</div>`;
+  if (!low.length) h += `<div class="empty-state"><div class="empty-state-icon">✅</div><div class="empty-state-title">Všetko v poriadku</div></div>`;
+  else {
+    h += `<div class="table-wrap"><table><thead><tr><th>Položka</th><th>Kategória</th><th>Množstvo</th><th>Minimum</th><th></th></tr></thead><tbody>`;
+    low.forEach(item => {
+      h += `<tr class="low-stock" onclick="navigate('item',${item.id})">
+        <td><strong>${item.name}</strong></td><td>${catName(item.catId)}</td>
+        <td><span style="color:#dc2626;font-weight:700">${item.qty}</span> ${item.unit}</td>
+        <td>${item.min} ${item.unit}</td>
+        <td onclick="event.stopPropagation()"><button class="btn btn-sm btn-secondary">→ Nákup</button></td>
+      </tr>`;
+    });
+    h += `</tbody></table></div>`;
+  }
+  document.getElementById('content').innerHTML = h;
+}
+
+function renderSearch(q) {
+  const res = db.items.filter(item =>
+    item.name.toLowerCase().includes(q) || catName(item.catId).toLowerCase().includes(q) ||
+    item.tags.some(t=>t.toLowerCase().includes(q)) || (item.code&&item.code.toLowerCase().includes(q)) ||
+    db.history.filter(h=>h.itemId===item.id).some(h=>h.reason?.toLowerCase().includes(q))
+  );
+  let h = `<div class="page-title">Hľadanie: „${q}"</div><div class="page-subtitle">${res.length} výsledkov</div>
+  <div class="table-wrap"><table><thead><tr><th>Názov</th><th>Kategória</th><th>Množstvo</th><th>Stav</th></tr></thead><tbody>`;
+  if (!res.length) h += `<tr><td colspan="4"><div class="empty-state"><div class="empty-state-title">Nič nenájdené</div></div></td></tr>`;
+  else res.forEach(item => {
+    const low = isLow(item);
+    h += `<tr class="${low?'low-stock':''}" onclick="navigate('item',${item.id})">
+      <td><strong>${item.name}</strong><div>${item.tags.map(t=>`<span class="badge badge-tag">${t}</span>`).join('')}</div></td>
+      <td>${catName(item.catId)}</td><td>${item.qty} ${item.unit}</td>
+      <td>${low?'<span class="badge badge-low">⚠ Nízky stav</span>':'<span class="badge badge-ok">✓ OK</span>'}</td>
+    </tr>`;
+  });
+  h += `</tbody></table></div>`;
+  document.getElementById('content').innerHTML = h;
+}
+
+function histLabel(t) { return {vydaj:'Výdaj',prijem:'Príjem',vytvorenie:'Vytvorenie',oprava:'Oprava',uprava:'Úprava'}[t]||t; }
+function handleSearch(v) { state.searchQuery = v; render(); }
+
+function openModal(type, id) {
+  const mc = document.getElementById('modal-content');
+  const catOpts = (selId) => db.cats.map(c=>`<option value="${c.id}" ${c.id===selId?'selected':''}>${c.name}</option>`).join('');
+
+  if (type === 'category') {
+    mc.innerHTML = `<div class="modal-title">Nová kategória</div>
+      <div class="form-group"><label class="form-label">Názov <span class="req">*</span></label>
+      <input class="form-input" id="f-cat-name" placeholder="napr. Obalový materiál" autofocus></div>
+      <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Zrušiť</button>
+      <button class="btn btn-primary" onclick="saveCategory()">Vytvoriť</button></div>`;
+  } else if (type === 'editCategory') {
+    const cat = db.cats.find(c=>c.id===id);
+    mc.innerHTML = `<div class="modal-title">Upraviť kategóriu</div>
+      <div class="form-group"><label class="form-label">Názov <span class="req">*</span></label>
+      <input class="form-input" id="f-cat-name" value="${cat.name}"></div>
+      <div class="modal-actions" style="justify-content:space-between">
+        <button class="btn btn-danger" onclick="deleteCategory(${id})">Zmazať</button>
+        <div style="display:flex;gap:8px"><button class="btn btn-secondary" onclick="closeModal()">Zrušiť</button>
+        <button class="btn btn-primary" onclick="saveCategory(${id})">Uložiť</button></div></div>`;
+  } else if (type === 'item') {
+    mc.innerHTML = `<div class="modal-title">Nová položka</div>
+      <div class="form-group"><label class="form-label">Názov <span class="req">*</span></label>
+      <input class="form-input" id="f-name" placeholder="napr. Kartónové krabice" autofocus></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Množstvo <span class="req">*</span></label>
+        <input class="form-input" id="f-qty" type="number" min="0" value="0"></div>
+        <div class="form-group"><label class="form-label">Jednotka <span class="req">*</span></label>
+        <input class="form-input" id="f-unit" placeholder="ks / balík / kg…"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Min. množstvo</label>
+        <input class="form-input" id="f-min" type="number" min="0" value="0"></div>
+        <div class="form-group"><label class="form-label">Kategória <span class="req">*</span></label>
+        <select class="form-select" id="f-cat">${catOpts(state.currentCatId)}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Štítky <span style="color:#aaa;font-weight:400">(oddelené čiarkou)</span></label>
+      <input class="form-input" id="f-tags" placeholder="napr. kartón, balenie"></div>
+      <div class="form-group"><label class="toggle-wrap"><input type="checkbox" id="f-code"> Vygenerovať kód</label></div>
+      <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Zrušiť</button>
+      <button class="btn btn-primary" onclick="saveItem()">Vytvoriť</button></div>`;
+  } else if (type === 'editItem') {
+    const item = db.items.find(i=>i.id===id);
+    mc.innerHTML = `<div class="modal-title">Upraviť položku</div>
+      <div class="form-group"><label class="form-label">Názov <span class="req">*</span></label>
+      <input class="form-input" id="f-name" value="${item.name}"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Množstvo</label>
+        <input class="form-input" id="f-qty" type="number" value="${item.qty}"></div>
+        <div class="form-group"><label class="form-label">Jednotka</label>
+        <input class="form-input" id="f-unit" value="${item.unit}"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Min. množstvo</label>
+        <input class="form-input" id="f-min" type="number" value="${item.min}"></div>
+        <div class="form-group"><label class="form-label">Kategória</label>
+        <select class="form-select" id="f-cat">${catOpts(item.catId)}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Štítky</label>
+      <input class="form-input" id="f-tags" value="${item.tags.join(', ')}"></div>
+      <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Zrušiť</button>
+      <button class="btn btn-primary" onclick="saveEditItem(${id})">Uložiť</button></div>`;
+  } else if (type === 'movement') {
+    const item = db.items.find(i=>i.id===id);
+    mc.innerHTML = `<div class="modal-title">Pohyb množstva — ${item.name}</div>
+      <div class="form-group"><label class="form-label">Typ pohybu <span class="req">*</span></label>
+      <select class="form-select" id="f-move-type" onchange="updatePreview(${id})">
+        <option value="vydaj">Výdaj (odpis spotreby)</option>
+        <option value="prijem">Príjem (naskladnenie)</option>
+        <option value="oprava">Oprava (korekcia stavu)</option>
+      </select></div>
+      <div class="form-group"><label class="form-label">Množstvo <span class="req">*</span></label>
+      <input class="form-input" id="f-move-qty" type="number" min="0" value="1" oninput="updatePreview(${id})"></div>
+      <div class="form-group"><label class="form-label">Dôvod</label>
+      <input class="form-input" id="f-move-reason" placeholder="napr. Zabalenie objednávky #4521"></div>
+      <div class="preview-qty">Aktuálne: <strong>${item.qty} ${item.unit}</strong> → Nové: <strong id="preview-new">${item.qty-1} ${item.unit}</strong></div>
+      <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Zrušiť</button>
+      <button class="btn btn-primary" onclick="saveMovement(${id})">Potvrdiť</button></div>`;
+  } else if (type === 'consumeCode') {
+    const item = db.items.find(i=>i.id===id);
+    mc.innerHTML = `<div class="modal-title">Odpísať cez kód</div>
+      <div style="margin-bottom:16px;font-size:14px;color:#555">Kód: <span class="code-badge">🏷 ${item.code}</span><br>
+      Položka: <strong>${item.name}</strong> · Aktuálne: <strong>${item.qty} ${item.unit}</strong></div>
+      <div class="form-group"><label class="form-label">Odpísať množstvo</label>
+      <input class="form-input" id="f-consume-qty" type="number" min="1" value="1"></div>
+      <div class="form-group"><label class="form-label">Dôvod</label>
+      <input class="form-input" id="f-consume-reason" placeholder="napr. Spotreba na pracovisku"></div>
+      <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Zrušiť</button>
+      <button class="btn btn-danger" onclick="consumeByCode(${id})">Odpísať</button></div>`;
+  }
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalOnOverlay(e) { if (e.target===document.getElementById('modal-overlay')) closeModal(); }
+
+function updatePreview(itemId) {
+  const item = db.items.find(i=>i.id===itemId);
+  const type = document.getElementById('f-move-type')?.value;
+  const qty = parseInt(document.getElementById('f-move-qty')?.value)||0;
+  let nq = type==='vydaj' ? item.qty-qty : type==='prijem' ? item.qty+qty : qty;
+  const el = document.getElementById('preview-new');
+  if (el) el.textContent = nq+' '+item.unit;
+}
+
+function saveCategory(editId) {
+  const name = document.getElementById('f-cat-name')?.value.trim();
+  if (!name) { alert('Zadaj názov kategórie.'); return; }
+  if (editId) { db.cats.find(c=>c.id===editId).name = name; }
+  else db.cats.push({ id: nid(), name });
+  saveDb(); closeModal(); render();
+}
+
+function deleteCategory(id) {
+  if (db.items.some(i=>i.catId===id)) { alert('Kategóriu nie je možné zmazať — obsahuje položky.\nNajprv presuňte alebo zmažte všetky položky.'); return; }
+  if (!confirm('Zmazať kategóriu?')) return;
+  db.cats = db.cats.filter(c=>c.id!==id);
+  saveDb(); closeModal(); navigate('dashboard');
+}
+
+function saveItem() {
+  const name = document.getElementById('f-name')?.value.trim();
+  const qty = parseInt(document.getElementById('f-qty')?.value)||0;
+  const unit = document.getElementById('f-unit')?.value.trim();
+  const min = parseInt(document.getElementById('f-min')?.value)||0;
+  const catId = parseInt(document.getElementById('f-cat')?.value);
+  const tags = (document.getElementById('f-tags')?.value||'').split(',').map(t=>t.trim()).filter(Boolean);
+  const withCode = document.getElementById('f-code')?.checked;
+  if (!name||!unit||!catId) { alert('Vyplňte povinné polia.'); return; }
+  const id = nid();
+  const code = withCode ? 'SKL-'+String(id).padStart(4,'0') : null;
+  db.items.push({ id, catId, name, unit, qty, min, tags, code });
+  db.history.push({ id: nid(), itemId: id, type: 'vytvorenie', delta: qty, reason: 'Počiatočný stav', date: new Date().toISOString() });
+  saveDb(); closeModal(); navigate('item', id);
+}
+
+function saveEditItem(id) {
+  const item = db.items.find(i=>i.id===id);
+  const name = document.getElementById('f-name')?.value.trim();
+  const qty = parseInt(document.getElementById('f-qty')?.value)||0;
+  const unit = document.getElementById('f-unit')?.value.trim();
+  const min = parseInt(document.getElementById('f-min')?.value)||0;
+  const catId = parseInt(document.getElementById('f-cat')?.value);
+  const tags = (document.getElementById('f-tags')?.value||'').split(',').map(t=>t.trim()).filter(Boolean);
+  if (!name||!unit) { alert('Vyplňte povinné polia.'); return; }
+  if (qty !== item.qty) db.history.push({ id: nid(), itemId: id, type: 'oprava', delta: qty-item.qty, reason: 'Oprava cez úpravu položky', date: new Date().toISOString() });
+  Object.assign(item, { name, qty, unit, min, catId, tags });
+  saveDb(); closeModal(); render();
+}
+
+function deleteItem(id) {
+  if (!confirm('Zmazať túto položku?')) return;
+  db.items = db.items.filter(i=>i.id!==id);
+  db.history = db.history.filter(h=>h.itemId!==id);
+  saveDb();
+  if (state.view==='item') navigate('dashboard');
+  else render();
+}
+
+function saveMovement(itemId) {
+  const item = db.items.find(i=>i.id===itemId);
+  const type = document.getElementById('f-move-type')?.value;
+  const qty = parseInt(document.getElementById('f-move-qty')?.value)||0;
+  const reason = document.getElementById('f-move-reason')?.value.trim();
+  if (qty <= 0) { alert('Zadaj platné množstvo.'); return; }
+  let delta;
+  if (type==='vydaj') { delta = -qty; item.qty = Math.max(0, item.qty+delta); }
+  else if (type==='prijem') { delta = qty; item.qty += delta; }
+  else { delta = qty - item.qty; item.qty = qty; }
+  db.history.push({ id: nid(), itemId, type, delta, reason: reason||'', date: new Date().toISOString() });
+  saveDb(); closeModal(); render();
+}
+
+function consumeByCode(itemId) {
+  const item = db.items.find(i=>i.id===itemId);
+  const qty = parseInt(document.getElementById('f-consume-qty')?.value)||1;
+  const reason = document.getElementById('f-consume-reason')?.value.trim();
+  item.qty = Math.max(0, item.qty-qty);
+  db.history.push({ id: nid(), itemId, type: 'vydaj', delta: -qty, reason: reason||'Odpis cez kód', date: new Date().toISOString() });
+  saveDb(); closeModal(); navigate('codes');
+}
+
+function generateCode(itemId) {
+  db.items.find(i=>i.id===itemId).code = 'SKL-'+String(itemId).padStart(4,'0');
+  saveDb(); render();
+}
+
+render();
+</script>
+</body>
+</html>
